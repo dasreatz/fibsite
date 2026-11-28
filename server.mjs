@@ -1,4 +1,5 @@
 import http from 'node:http';
+import {createHmac} from 'node:crypto';
 import {readFile,stat} from 'node:fs/promises';
 import {resolve,extname,sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -9,7 +10,25 @@ const port=Number(process.env.PORT||3000);
 const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.avif':'image/avif','.webp':'image/webp','.pdf':'application/pdf','.svg':'image/svg+xml'};
 const routes=['',...Object.keys(pages),...units.map(u=>`units/${u.id}`)];
 const htmlNames=new Set([...routes,...['en','de'].flatMap(lang=>routes.map(slug=>[lang,slug].filter(Boolean).join('/')))]);
-const recruitment=await createPortal(process.env);
+// Discover bot username from the server-only token; never expose credentials.
+const env={...process.env};
+async function telegramCall(method,body){
+ const response=await fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/${method}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(8000)});
+ const result=await response.json();if(!response.ok||!result.ok)throw new Error('Telegram configuration failed');return result.result;
+}
+let autoWebhook=false;
+if(env.TELEGRAM_BOT_TOKEN){
+ try{
+  const publicUrl=new URL(env.FIB_PUBLIC_URL||'');if(publicUrl.protocol!=='https:')throw new Error('HTTPS required');
+  const bot=await telegramCall('getMe',{});if(!bot.username)throw new Error('Bot username missing');
+  env.TELEGRAM_BOT_USERNAME=bot.username;
+  env.TELEGRAM_WEBHOOK_SECRET=env.TELEGRAM_WEBHOOK_SECRET||createHmac('sha256',env.TELEGRAM_BOT_TOKEN).update('fib-olymp-webhook:'+publicUrl.origin).digest('hex');
+  if(!/^[A-Za-z0-9_-]{16,256}$/.test(env.TELEGRAM_WEBHOOK_SECRET))throw new Error('Invalid webhook secret');
+  await telegramCall('setWebhook',{url:publicUrl.origin+'/api/telegram/webhook',secret_token:env.TELEGRAM_WEBHOOK_SECRET,allowed_updates:['message']});
+  autoWebhook=true;
+ }catch{delete env.TELEGRAM_BOT_USERNAME;delete env.TELEGRAM_WEBHOOK_SECRET;console.warn('Telegram setup unsuccessful; check server environment and retry deployment.');}
+}
+const recruitment=await createPortal(env);
 const server=http.createServer(async(req,res)=>{
  let url;
  try{url=new URL(req.url,'http://localhost');decodeURIComponent(url.pathname);}catch{res.writeHead(400);res.end('Bad Request');return;}
@@ -37,4 +56,4 @@ const server=http.createServer(async(req,res)=>{
   res.end(req.method==='HEAD'?undefined:body);
  }catch{res.writeHead(404,{'Content-Type':'text/plain; charset=utf-8'});res.end('Сторінку не знайдено');}
 });
-server.listen(port,'0.0.0.0',()=>console.log(`FIB Olymp ${recruitment.config.accepting?'recruitment enabled':'recruitment disabled'} at http://localhost:${port}`));
+server.listen(port,'0.0.0.0',()=>{console.log(`FIB Olymp ${recruitment.config.accepting?'recruitment enabled':'recruitment disabled'} at http://localhost:${port}`);if(autoWebhook)console.log('Telegram webhook configured');});
