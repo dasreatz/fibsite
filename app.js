@@ -209,17 +209,12 @@ const fibDate=value=>new Date(value).toLocaleString(FIB_LANG==='en'?'en-GB':FIB_
       try{
         const data=await post('/api/applications',{rpName,experience,motivation,email:form.elements.email?.value.trim(),telegramOptIn:true,consent:true,questionnaire:Object.fromEntries(['characterAge','telegram','discord','gameId','license','availability','previous','skills','strengths','direction'].map(k=>[k,form.elements[k].value.trim()]))});
         form.hidden=true;success.hidden=false;success.replaceChildren();
-        add(success,'strong','Анкету прийнято!');add(success,'p','Збережи обидва значення. Без секретного коду перевірити статус не вийде.');
-        const statusLink=add(success,'a','Переглянути статус заявки','action-button primary');statusLink.href=(FIB_LANG==='uk'?'':'/'+FIB_LANG)+'/login/';add(success,'p','Номер заявки');add(success,'code',data.id,'secret-display');
-        add(success,'p','Секретний код');add(success,'code',data.code,'secret-display');
-        if(data.telegramUrl){const link=add(success,'a','Підключити Telegram','action-button secondary');link.href=data.telegramUrl;link.target='_blank';link.rel='noopener noreferrer';}
-        const copy=add(success,'button','Скопіювати дані','action-button secondary');copy.type='button';
-        copy.addEventListener('click',()=>{
-          if(!navigator.clipboard){putText(formFeedback,'Виділи номер і код вручну та збережи.');return;}
-          navigator.clipboard.writeText(`${fibText('Номер','Number','Nummer')}: ${data.id}\n${fibText('Код','Code','Code')}: ${data.code}`).then(()=>putText(copy,'Скопійовано'),()=>putText(formFeedback,'Не вдалося скопіювати. Скопіюй дані вручну.'));
-        });
-        const statusForm=document.getElementById('application-status-form');
-        if(statusForm){statusForm.elements.id.value=data.id;statusForm.elements.code.value=data.code;}
+        success.classList.add('fib-success');
+        const questionnaire=Object.fromEntries(['characterAge','telegram','discord','gameId','license','availability','previous','skills','strengths','direction'].map(k=>[k,form.elements[k].value.trim()]));
+        add(success,'strong','Анкету прийнято!');add(success,'p',fibText('Заявку передано на розгляд. Статус доступний на сторінці входу.','Application submitted. Check your status on the sign-in page.','Bewerbung eingereicht. Status auf der Anmeldeseite.'));
+        const paper=document.createElement('div');paper.style.width='100%';paper.innerHTML=window.FIBForms.application({rpName,experience,motivation,email:form.elements.email.value.trim(),questionnaire,createdAt:data.createdAt||new Date().toISOString(),status:'pending'});success.append(paper);
+        const actions=add(success,'div',undefined,'fib-success-actions');const statusLink=add(actions,'a','На головну','action-button primary');statusLink.href=(FIB_LANG==='uk'?'/':'/'+FIB_LANG+'/');
+        if(data.telegramUrl){const link=add(actions,'a','Підключити Telegram','action-button secondary');link.href=data.telegramUrl;link.target='_blank';link.rel='noopener noreferrer';}
         putText(formFeedback,'');
       }catch(err){putText(formFeedback,err.message);}finally{submit.disabled=false;}
     });
