@@ -474,4 +474,20 @@ const fibDate=value=>new Date(value).toLocaleString(FIB_LANG==='en'?'en-GB':FIB_
  },{passive:true});
 })();
 
-const publicLoginForm=document.getElementById('public-login-form');if(publicLoginForm){publicLoginForm.addEventListener('submit',async e=>{e.preventDefault();const f=e.currentTarget,b=f.querySelector('button'),error=document.getElementById('public-login-error');b.disabled=true;error.textContent='';try{const r=await fetch('/api/portal/login',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-FIB-Request':'public-site'},body:JSON.stringify(Object.fromEntries(new FormData(f)))});if(!r.ok)throw Error();f.reset();location.assign('/cabinet/')}catch{error.textContent=error.dataset.error}finally{b.disabled=false}})}
+const publicLoginForm=document.getElementById('public-login-form');
+if(publicLoginForm){
+ const recoveryForm=document.getElementById('public-recovery-form'), passwordForm=document.getElementById('public-password-form');
+ const params=new URLSearchParams(location.hash.slice(1));
+ let recoveryToken=params.get('type')==='recovery'?params.get('access_token')||'':'';
+ const isRecovery=new URLSearchParams(location.search).get('recovery')==='1'||params.get('type')==='recovery';
+ if(location.hash&&(isRecovery||params.has('access_token')))history.replaceState(null,'',location.pathname+location.search);
+ const modes={login:publicLoginForm,recover:recoveryForm,password:passwordForm};
+ function mode(name){Object.entries(modes).forEach(([k,f])=>f.hidden=k!==name);if(name!=='password')recoveryToken='';}
+ function feedback(f,ok){const n=f.querySelector('.login-feedback');n.textContent=ok?n.dataset.ok:n.dataset.error;n.dataset.state=ok?'ok':'error';}
+ async function submit(path,data){const r=await fetch(path,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-FIB-Request':'public-site'},body:JSON.stringify(data)});if(!r.ok)throw Error('Request failed');return r.json();}
+ document.querySelectorAll('[data-login-mode]').forEach(b=>b.addEventListener('click',()=>mode(b.dataset.loginMode)));
+ if(isRecovery){if(recoveryToken){mode('password')}else{mode('recover');feedback(recoveryForm,false)}}
+ publicLoginForm.addEventListener('submit',async e=>{e.preventDefault();const f=e.currentTarget,b=f.querySelector('button[type="submit"]'),error=document.getElementById('public-login-error');b.disabled=true;error.textContent='';try{await submit('/api/portal/login',Object.fromEntries(new FormData(f)));f.reset();location.assign('/cabinet/')}catch{error.textContent=error.dataset.error}finally{b.disabled=false}});
+ recoveryForm.addEventListener('submit',async e=>{e.preventDefault();const f=e.currentTarget,b=f.querySelector('button[type="submit"]');b.disabled=true;try{await submit('/api/portal/recover',{email:f.elements.email.value});feedback(f,true);f.reset()}catch{feedback(f,false)}finally{b.disabled=false}});
+ passwordForm.addEventListener('submit',async e=>{e.preventDefault();const f=e.currentTarget,b=f.querySelector('button[type="submit"]');if(!recoveryToken||f.elements.password.value!==f.elements.confirm.value){feedback(f,false);return}b.disabled=true;try{await submit('/api/portal/reset-password',{token:recoveryToken,password:f.elements.password.value});recoveryToken='';f.reset();feedback(f,true);b.hidden=true;history.replaceState(null,'',location.pathname)}catch{feedback(f,false)}finally{b.disabled=false}});
+}
