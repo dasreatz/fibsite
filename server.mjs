@@ -5,6 +5,7 @@ import {resolve,extname,sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createPortal} from './lib/portal.mjs';
 import {pages,units} from './app/content.mjs';
+import {renderCabinetHeader} from './app/layout.mjs';
 const root=resolve(fileURLToPath(new URL('./dist/',import.meta.url)));
 const port=Number(process.env.PORT||3000);
 const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.avif':'image/avif','.webp':'image/webp','.pdf':'application/pdf','.svg':'image/svg+xml'};
@@ -33,14 +34,15 @@ const server=http.createServer(async(req,res)=>{
  let url;
  try{url=new URL(req.url,'http://localhost');decodeURIComponent(url.pathname);}catch{res.writeHead(400);res.end('Bad Request');return;}
  if(/^\/(?:en\/|de\/)?staff\/?$/.test(url.pathname)){res.writeHead(302,{Location:'/cabinet/','Cache-Control':'no-store'});res.end();return;}
- if(/^\/cabinet\/?$/.test(url.pathname)&&['GET','HEAD'].includes(req.method)){const profile=await recruitment.current(req);if(!profile){res.writeHead(302,{Location:'/login/','Cache-Control':'no-store'});res.end();return;}if(profile.rank===12&&url.searchParams.get('live')!=='1'){res.writeHead(302,{Location:'/cabinet/workspace/','Cache-Control':'no-store'});res.end();return;}}
+ if(/^\/(?:en\/|de\/)?login\/?$/.test(url.pathname)&&['GET','HEAD'].includes(req.method)&&url.searchParams.get('recovery')!=='1'){const p=await recruitment.current(req,res);if(p){res.writeHead(302,{Location:'/cabinet/','Cache-Control':'no-store'});res.end();return;}}
+ if(/^\/cabinet\/?$/.test(url.pathname)&&['GET','HEAD'].includes(req.method)){const profile=await recruitment.current(req,res);if(!profile){res.writeHead(302,{Location:'/login/','Cache-Control':'no-store'});res.end();return;}if(profile.rank===12&&url.searchParams.get('live')!=='1'){res.writeHead(302,{Location:'/cabinet/workspace/','Cache-Control':'no-store'});res.end();return;}}
  if(/^\/cabinet\/workspace\/?$/.test(url.pathname)){
   const headers={'Cache-Control':'no-store, max-age=0','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'no-referrer'};
   if(!['GET','HEAD'].includes(req.method)){res.writeHead(405,headers);res.end();return;}
-  const p=await recruitment.current(req);
+  const p=await recruitment.current(req,res);
   if(!p){res.writeHead(302,{...headers,Location:'/cabinet/'});res.end();return;}
   if(p.rank!==12){res.writeHead(403,{...headers,'Content-Type':'text/plain; charset=utf-8'});res.end('Доступ обмежено');return;}
-  try{const account=String(p.id).replace(/[^a-zA-Z0-9_-]/g,'');if(!account)throw Error('Missing account');const html=(await readFile(new URL('./director-workspace.html',import.meta.url),'utf8')).replace('__FIB_ACCOUNT__',account);res.writeHead(200,{...headers,'Content-Type':'text/html; charset=utf-8'});res.end(req.method==='HEAD'?undefined:html);}catch{res.writeHead(500,headers);res.end('Помилка завантаження');}return;
+  try{const account=String(p.id).replace(/[^a-zA-Z0-9_-]/g,'');if(!account)throw Error('Missing account');const html=(await readFile(new URL('./director-workspace.html',import.meta.url),'utf8')).replace('__FIB_ACCOUNT__',account).replace('<!--FIB_PUBLIC_HEADER-->',renderCabinetHeader());res.writeHead(200,{...headers,'Content-Type':'text/html; charset=utf-8'});res.end(req.method==='HEAD'?undefined:html);}catch{res.writeHead(500,headers);res.end('Помилка завантаження');}return;
  }
  if(url.pathname.startsWith('/api/')){await recruitment.handle(req,res,url);return;}
  if(!['GET','HEAD'].includes(req.method)){res.writeHead(405);res.end();return;}
