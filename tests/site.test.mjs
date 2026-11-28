@@ -102,8 +102,8 @@ test('only published records are visible and no simulated news are invented',()=
 
 test('recruitment form fields match the backend and staff access is server-backed',()=>{
  const html=renderPage('join');
- for(const key of ['name="rpName"','name="experience"','name="motivation"','name="consent"','id="application-availability"','id="application-form"','id="application-status-form"','id="application-success"'])assert.ok(html.includes(key),key);
- assert.match(js,/\/api\/applications/);
+ for(const key of ['name="rpName"','name="experience"','name="motivation"','name="consent"','id="application-availability"','id="application-form"','id="application-success"'])assert.ok(html.includes(key),key);
+ assert.ok(renderPage('login').includes('id="application-status-form"'));assert.ok(!html.includes('id="application-status-form"'));assert.match(js,/\/api\/applications/);
  assert.match(js,/\/api\/staff\/applications/);
  assert.match(js,/FIB_LANG/);
 });
@@ -219,7 +219,7 @@ test('each page and language has its own browser title, with versioned assets',(
    assert.match(match[1],/^FIB Olymp \| /);
    assert.ok(!titles.has(match[1]),`${locale}:${slug} repeats a title`);
    titles.add(match[1]);
-   assert.match(html,/\/app\.js\?v=5\.10\.1/);
+   assert.match(html,/\/app\.js\?v=5\.10\.2/);
   }
  }
 });

@@ -193,11 +193,11 @@ const fibDate=value=>new Date(value).toLocaleString(FIB_LANG==='en'?'en-GB':FIB_
     rules?.addEventListener('click',e=>{if(e.target===rules)rules.close();});
     fetch('/api/config',{credentials:'same-origin',cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject(Error('backend'))).then(cfg=>{
       if(cfg.applicationsOpen){
-        avail.dataset.type='ok';putText(avail,'Приймання анкет доступне. Рішення ухвалює керівництво.');form.hidden=false;submitButton.disabled=false;
+        form.hidden=false;submitButton.disabled=false;
       }else{
-        avail.dataset.type='closed';putText(avail,'Приймання анкет наразі вимкнене керівництвом. З правилами вступу можна ознайомитися нижче.');
+        form.hidden=false;submitButton.disabled=true;putText(submitButton,'Приймання заявок закрито');
       }
-    }).catch(()=>{avail.dataset.type='closed';putText(avail,'Заявки зараз недоступні: не підключено серверну систему. Анкета не надсилається й не зберігається.');});
+    }).catch(()=>{form.hidden=false;submitButton.disabled=true;putText(submitButton,'Приймання заявок недоступне');});
     form.addEventListener('submit',async event=>{
       event.preventDefault();
       const submit=form.querySelector('button[type=submit]');
@@ -210,7 +210,7 @@ const fibDate=value=>new Date(value).toLocaleString(FIB_LANG==='en'?'en-GB':FIB_
         const data=await post('/api/applications',{rpName,experience,motivation,email:form.elements.email?.value.trim(),telegramOptIn:true,consent:true,questionnaire:Object.fromEntries(['characterAge','telegram','discord','gameId','license','availability','previous','skills','strengths','direction'].map(k=>[k,form.elements[k].value.trim()]))});
         form.hidden=true;success.hidden=false;success.replaceChildren();
         add(success,'strong','Анкету прийнято!');add(success,'p','Збережи обидва значення. Без секретного коду перевірити статус не вийде.');
-        add(success,'p','Номер заявки');add(success,'code',data.id,'secret-display');
+        const statusLink=add(success,'a','Переглянути статус заявки','action-button primary');statusLink.href=(FIB_LANG==='uk'?'':'/'+FIB_LANG)+'/login/';add(success,'p','Номер заявки');add(success,'code',data.id,'secret-display');
         add(success,'p','Секретний код');add(success,'code',data.code,'secret-display');
         if(data.telegramUrl){const link=add(success,'a','Підключити Telegram','action-button secondary');link.href=data.telegramUrl;link.target='_blank';link.rel='noopener noreferrer';}
         const copy=add(success,'button','Скопіювати дані','action-button secondary');copy.type='button';
@@ -491,3 +491,6 @@ if(publicLoginForm){
  recoveryForm.addEventListener('submit',async e=>{e.preventDefault();const f=e.currentTarget,b=f.querySelector('button[type="submit"]');b.disabled=true;try{await submit('/api/portal/recover',{email:f.elements.email.value});feedback(f,true);f.reset()}catch{feedback(f,false)}finally{b.disabled=false}});
  passwordForm.addEventListener('submit',async e=>{e.preventDefault();const f=e.currentTarget,b=f.querySelector('button[type="submit"]');if(!recoveryToken||f.elements.password.value!==f.elements.confirm.value){feedback(f,false);return}b.disabled=true;try{await submit('/api/portal/reset-password',{token:recoveryToken,password:f.elements.password.value});recoveryToken='';f.reset();feedback(f,true);b.hidden=true;history.replaceState(null,'',location.pathname)}catch{feedback(f,false)}finally{b.disabled=false}});
 }
+
+// Candidate receipt is stored in a server-issued HttpOnly cookie, not by public identity.
+(()=>{const login=document.getElementById('public-login-form'),panel=document.getElementById('candidate-status'),lookup=document.getElementById('candidate-lookup');if(!login||!panel||!lookup||location.search.includes('recovery=1'))return;const show=x=>{if(!x||x.status==='registered')return;login.hidden=true;lookup.hidden=true;panel.hidden=false;panel.dataset.status=x.status;document.getElementById('candidate-status-title').textContent=fibText(...(x.status==='approved'?['Заявку схвалено','Application approved','Bewerbung angenommen']:x.status==='rejected'?['Заявку відхилено','Application declined','Bewerbung abgelehnt']:['Заявка на розгляді','Application under review','Bewerbung wird geprüft']));document.getElementById('candidate-status-text').textContent=x.status==='approved'?(x.emailDelivery==='accepted'?fibText('Перевірте електронну пошту.','Check your email.','Prüfen Sie Ihre E-Mails.'):fibText('Заявку схвалено. Очікуйте лист або зверніться до адміністратора.','Approved. Await email or contact an administrator.','Angenommen. Warten Sie auf die E-Mail oder kontaktieren Sie die Administration.')):x.status==='rejected'?fibText('Повторна заявка доступна через 5 днів після подання попередньої.','You may reapply five days after the previous submission.','Eine neue Bewerbung ist fünf Tage nach der letzten möglich.'):fibText('Очікуйте рішення керівництва.','Please await the decision.','Bitte warten Sie auf die Entscheidung.');};const refresh=()=>fetch('/api/applications/current',{credentials:'same-origin',cache:'no-store'}).then(r=>r.ok?r.json():null).then(x=>{if(x?.application)show(x.application)}).catch(()=>{});document.querySelector('[data-candidate-lookup]').addEventListener('click',()=>{login.hidden=true;panel.hidden=true;lookup.hidden=false;});const back=()=>{lookup.hidden=true;panel.hidden=true;login.hidden=false};document.querySelector('[data-candidate-back]').addEventListener('click',back);const b=document.createElement('button');b.type='button';b.className='login-text-action';b.textContent=fibText('До входу','Back to sign in','Zur Anmeldung');b.onclick=back;lookup.appendChild(b);refresh();})();

@@ -10,9 +10,9 @@ test('45 localized HTML pages with shared CSS, JS and required assets',async()=>
  for(const img of ['hero-csoa.webp','fib-olymp-emblem-v52.webp'])assert.ok((await stat(new URL('assets/'+img,dist))).size>2000);
  for(const lang of ['','en/','de/']){
   const html=await readFile(new URL(lang+'index.html',dist),'utf8');
-  assert.match(html,/Origin-5\.10\.1/);
-  assert.match(html,/<link rel="stylesheet" href="\/styles\.css\?v=5\.10\.1">/);
-  assert.match(html,/<script src="\/app\.js\?v=5\.10\.1" defer><\/script>/);
+  assert.match(html,/Origin-5\.10\.2/);
+  assert.match(html,/<link rel="stylesheet" href="\/styles\.css\?v=5\.10\.2">/);
+  assert.match(html,/<script src="\/app\.js\?v=5\.10\.2" defer><\/script>/);
   assert.doesNotMatch(html,/data:image\/webp;base64,/);
  }
 });
