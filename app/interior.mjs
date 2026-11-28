@@ -86,6 +86,7 @@ export function renderInterior(slug, locale='uk') {
    const logo=['discord','instagram','tiktok'].includes(kind)?`<img src="/assets/brands/${kind}.svg" width="24" height="24" alt="">`:icon(kind);
    return `<${element} class="contact-card${linked?' contact-card-linked':' contact-card-muted'}" ${linked?`href="${esc(href)}"`:''}><span class="contact-card-icon">${logo}</span><span class="contact-card-copy"><strong>${esc(title)}</strong><small>${esc(linked?tag:state||tag)}</small></span></${element}>`;
  };
+ if(slug==='login')return `<main id="main" class="login-page"><section class="public-login page-wrap"><form id="public-login-form" class="public-login-form"><h1>${t('Вхід','Sign in','Anmelden')}</h1><label>${t('Ім’я та прізвище або Static ID','Full name or Static ID','Vor- und Nachname oder Static ID')}<input name="identifier" autocomplete="username" required maxlength="254" placeholder="${t('Ім’я та прізвище / Static ID','Full name / Static ID','Name / Static ID')}"></label><label>${t('Пароль','Password','Passwort')}<input type="password" name="password" autocomplete="current-password" required maxlength="256"></label><button type="submit" class="action-button primary">${t('Увійти','Sign in','Anmelden')}</button><p role="alert" id="public-login-error" data-error="${t('Не вдалося увійти. Перевірте дані.','Sign-in failed. Check your credentials.','Anmeldung fehlgeschlagen. Prüfen Sie Ihre Daten.')}"></p><p class="public-login-note">${t('Реєстрація доступна після схвалення заявки.','Registration is available after application approval.','Registrierung nach Genehmigung der Bewerbung möglich.')}</p></form></section></main>`;
  if(slug==='bureau'){
   const director=leadership.director;
   const people=[
@@ -233,7 +234,7 @@ export function renderInterior(slug, locale='uk') {
   ${field('characterAge',t('2. Вік персонажа *','2. Character age *','2. Alter des Charakters *'),input('characterAge','type="number" min="18" max="120" required'))}
   ${field('telegram',t('3. Telegram *','3. Telegram *','3. Telegram *'),input('telegram','maxlength="33" required placeholder="@username" autocomplete="off"'))}
   ${field('discord',t('4. Discord *','4. Discord *','4. Discord *'),input('discord','maxlength="40" required autocomplete="off"'))}
-  ${field('gameId',t('5. Нік у грі / Static ID','5. In-game name / Static ID','5. Spielname / Static ID'),input('gameId','maxlength="64" autocomplete="off"'))}
+  ${field('gameId',t('5. Static ID *','5. Static ID *','5. Static ID *'),input('gameId','maxlength="16" inputmode="numeric" pattern="[0-9]{1,16}" required autocomplete="off"'))}
   ${field('email',t('Електронна пошта *','Email address *','E-Mail-Adresse *'),input('email','type="email" maxlength="254" required autocomplete="email"'))}
   ${field('license',t('6. Водійське посвідчення у грі? *','6. In-game driving licence? *','6. Führerschein im Spiel? *'),select('license',yesno))}
   ${field('experience',t('7. Досвід у державних структурах у грі? *','7. Prior in-game public service experience? *','7. Erfahrung im öffentlichen Dienst im Spiel? *'),select('experience',[['Є досвід державних організацій',t('Так','Yes','Ja')],['Новачок',t('Ні','No','Nein')]]))}

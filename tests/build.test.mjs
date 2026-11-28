@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile,readdir,stat} from 'node:fs/promises';
 const dist=new URL('../dist/',import.meta.url);
-test('42 localized HTML pages with shared CSS, JS and required assets',async()=>{
+test('45 localized HTML pages with shared CSS, JS and required assets',async()=>{
  const names=await readdir(dist);
  for(const name of ['index.html','styles.css','app.js','assets','bureau','units','news','documents','academy','contacts','join','staff','invitation','en','de'])assert.ok(names.includes(name),name);
  assert.ok(!names.includes('activity'));

@@ -473,3 +473,5 @@ const fibDate=value=>new Date(value).toLocaleString(FIB_LANG==='en'?'en-GB':FIB_
   touchStartX=null;
  },{passive:true});
 })();
+
+const publicLoginForm=document.getElementById('public-login-form');if(publicLoginForm){publicLoginForm.addEventListener('submit',async e=>{e.preventDefault();const f=e.currentTarget,b=f.querySelector('button'),error=document.getElementById('public-login-error');b.disabled=true;error.textContent='';try{const r=await fetch('/api/portal/login',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-FIB-Request':'public-site'},body:JSON.stringify(Object.fromEntries(new FormData(f)))});if(!r.ok)throw Error();f.reset();location.assign('/cabinet/')}catch{error.textContent=error.dataset.error}finally{b.disabled=false}})}

@@ -14,6 +14,7 @@ const server=http.createServer(async(req,res)=>{
  let url;
  try{url=new URL(req.url,'http://localhost');decodeURIComponent(url.pathname);}catch{res.writeHead(400);res.end('Bad Request');return;}
  if(/^\/(?:en\/|de\/)?staff\/?$/.test(url.pathname)){res.writeHead(302,{Location:'/cabinet/','Cache-Control':'no-store'});res.end();return;}
+ if(/^\/cabinet\/?$/.test(url.pathname)&&['GET','HEAD'].includes(req.method)&&!(await recruitment.current(req))){res.writeHead(302,{Location:'/login/','Cache-Control':'no-store'});res.end();return;}
  if(/^\/cabinet\/workspace\/?$/.test(url.pathname)){
   const headers={'Cache-Control':'no-store, max-age=0','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'no-referrer'};
   if(!['GET','HEAD'].includes(req.method)){res.writeHead(405,headers);res.end();return;}

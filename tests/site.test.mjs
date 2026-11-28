@@ -8,8 +8,8 @@ const css=await readFile(new URL('styles.css',root),'utf8');
 const js=await readFile(new URL('app.js',root),'utf8');
 const routes=['',...Object.keys(pages),...units.map(u=>'units/'+u.id)];
 
-test('14 public routes in each of three complete locale versions',async()=>{
- assert.equal(routes.length,14);
+test('15 public routes in each of three complete locale versions',async()=>{
+ assert.equal(routes.length,15);
  assert.equal(nav.length,8);
  assert.ok(!nav.some(n=>n.slug==='activity'));
  for(const lang of ['uk','en','de'])for(const slug of routes){

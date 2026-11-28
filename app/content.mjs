@@ -100,6 +100,7 @@ export const units = [
 ];
 
 export const pages = {
+  login:{title:"Вхід",description:"Вхід до робочого кабінету FIB Olymp."},
   bureau:{title:'Керівництво бюро',description:'Структура керівництва FIB Olymp, посади і підпорядкування.'},
   units:{title:'Підрозділи',description:'Підрозділи FIB Olymp: ЦСО «А», ДКБ, ГСУ та ГУР.'},
   news:{title:'Новини',description:'Офіційно оприлюднені новини FIB Olymp.'},
