@@ -23,6 +23,7 @@ test('server serves all public, staff and invitation routes; old routes removed'
  for(const path of ['/activity/','/nonexistent/','/runtime-data/applications.json']){
   const res=await fetch(base+path);assert.equal(res.status,404,path);
  }
+ const denied=await fetch(base+'/cabinet/workspace/',{redirect:'manual'});assert.equal(denied.status,302);assert.equal(denied.headers.get('location'),'/cabinet/');assert.equal((await fetch(base+'/director-workspace.html')).status,404);
  const c=await (await fetch(base+'/api/config')).json();
  assert.equal(c.applicationsOpen,false);
 });

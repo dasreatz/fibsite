@@ -14,6 +14,14 @@ const server=http.createServer(async(req,res)=>{
  let url;
  try{url=new URL(req.url,'http://localhost');decodeURIComponent(url.pathname);}catch{res.writeHead(400);res.end('Bad Request');return;}
  if(/^\/(?:en\/|de\/)?staff\/?$/.test(url.pathname)){res.writeHead(302,{Location:'/cabinet/','Cache-Control':'no-store'});res.end();return;}
+ if(/^\/cabinet\/workspace\/?$/.test(url.pathname)){
+  const headers={'Cache-Control':'no-store, max-age=0','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'no-referrer'};
+  if(!['GET','HEAD'].includes(req.method)){res.writeHead(405,headers);res.end();return;}
+  const p=await recruitment.current(req);
+  if(!p){res.writeHead(302,{...headers,Location:'/cabinet/'});res.end();return;}
+  if(p.rank!==12){res.writeHead(403,{...headers,'Content-Type':'text/plain; charset=utf-8'});res.end('Доступ обмежено');return;}
+  try{const account=String(p.id).replace(/[^a-zA-Z0-9_-]/g,'');if(!account)throw Error('Missing account');const html=(await readFile(new URL('./director-workspace.html',import.meta.url),'utf8')).replace('__FIB_ACCOUNT__',account);res.writeHead(200,{...headers,'Content-Type':'text/html; charset=utf-8'});res.end(req.method==='HEAD'?undefined:html);}catch{res.writeHead(500,headers);res.end('Помилка завантаження');}return;
+ }
  if(url.pathname.startsWith('/api/')){await recruitment.handle(req,res,url);return;}
  if(!['GET','HEAD'].includes(req.method)){res.writeHead(405);res.end();return;}
  const pathname=decodeURIComponent(url.pathname);

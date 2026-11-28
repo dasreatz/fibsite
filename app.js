@@ -186,9 +186,14 @@ const fibDate=value=>new Date(value).toLocaleString(FIB_LANG==='en'?'en-GB':FIB_
   const formFeedback=document.getElementById('application-feedback');
   const success=document.getElementById('application-success');
   if (avail && form) {
+    const submitButton=form.querySelector('button[type=submit]');
+    const rules=document.getElementById('join-rules');
+    document.getElementById('open-join-rules')?.addEventListener('click',()=>rules.showModal());
+    document.getElementById('close-join-rules')?.addEventListener('click',()=>rules.close());
+    rules?.addEventListener('click',e=>{if(e.target===rules)rules.close();});
     fetch('/api/config',{credentials:'same-origin',cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject(Error('backend'))).then(cfg=>{
       if(cfg.applicationsOpen){
-        avail.dataset.type='ok';putText(avail,'Приймання анкет доступне. Рішення ухвалює керівництво.');form.hidden=false;
+        avail.dataset.type='ok';putText(avail,'Приймання анкет доступне. Рішення ухвалює керівництво.');form.hidden=false;submitButton.disabled=false;
       }else{
         avail.dataset.type='closed';putText(avail,'Приймання анкет наразі вимкнене керівництвом. З правилами вступу можна ознайомитися нижче.');
       }
@@ -196,11 +201,13 @@ const fibDate=value=>new Date(value).toLocaleString(FIB_LANG==='en'?'en-GB':FIB_
     form.addEventListener('submit',async event=>{
       event.preventDefault();
       const submit=form.querySelector('button[type=submit]');
+      if(submit.disabled)return;
+      if(!form.reportValidity())return;
       const rpName=form.elements.rpName.value.trim(),experience=form.elements.experience.value,motivation=form.elements.motivation.value.trim();
       if(rpName.length<3||motivation.length<30||!experience||!form.elements.consent.checked){putText(formFeedback,'Заповни всі обов’язкові поля та перевір відповіді (мотивація від 30 символів).');return;}
       submit.disabled=true;putText(formFeedback,'Надсилаємо анкету…');
       try{
-        const data=await post('/api/applications',{rpName,experience,motivation,email:form.elements.email?.value.trim(),telegramOptIn:!!form.elements.telegramOptIn?.checked,consent:true});
+        const data=await post('/api/applications',{rpName,experience,motivation,email:form.elements.email?.value.trim(),telegramOptIn:true,consent:true,questionnaire:Object.fromEntries(['characterAge','telegram','discord','gameId','license','availability','previous','skills','strengths','direction'].map(k=>[k,form.elements[k].value.trim()]))});
         form.hidden=true;success.hidden=false;success.replaceChildren();
         add(success,'strong','Анкету прийнято!');add(success,'p','Збережи обидва значення. Без секретного коду перевірити статус не вийде.');
         add(success,'p','Номер заявки');add(success,'code',data.id,'secret-display');
